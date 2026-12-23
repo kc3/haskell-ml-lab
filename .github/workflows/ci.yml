@@ -59,6 +59,8 @@ jobs:
         run: cabal run typed-nn-train -- spiral
       - name: Run the A/B test example
         run: cabal run ab-test
+      - name: Play a short Connect 4 tournament
+        run: cabal run connect4 -- tournament --pairs 10
       # The input is larger than the heap limit, so this fails if rows are kept.
       - name: Process 1M rows with a 64 MB heap limit
         run: |

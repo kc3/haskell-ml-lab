@@ -14,7 +14,7 @@ The aim is to show where Haskell's types, purity and concurrency tools help with
 | [`optic-ad`](packages/optic-ad) | Reverse-mode automatic differentiation from composable functions | Ready |
 | [`ml-core`](packages/ml-core) | Stable numerics, evaluation metrics and seeded randomness | Ready |
 | [`ml-testkit`](packages/ml-testkit) | Test helpers for gradients, random samples and type errors | Ready |
-| `mcts-lab` | Alpha-beta and Monte Carlo tree search for Connect 4 | Next |
+| [`mcts-lab`](packages/mcts-lab) | Alpha-beta and Monte Carlo tree search for Connect 4 | Ready |
 
 ## See it work together
 
@@ -37,6 +37,7 @@ cabal test all
 cabal run optic-ad-walkthrough
 cabal run typed-nn-train -- spiral
 cabal run ab-test
+cabal run connect4 -- play
 ```
 
 The best place to start reading is the [differentiation walkthrough](packages/optic-ad/walkthrough/Main.lhs), which builds reverse-mode differentiation from scratch in one runnable file.

@@ -1,0 +1,57 @@
+cabal-version:   3.0
+name:            mcts-lab
+version:         0.1.0.0
+synopsis:        Alpha-beta and Monte Carlo tree search for two-player games
+license:         BSD-3-Clause
+category:        Game
+build-type:      Simple
+extra-doc-files: README.md
+
+common shared
+  default-language: GHC2021
+  ghc-options:      -Wall -Wcompat -Widentities
+  build-depends:
+    , base     >=4.18 && <4.19
+    , ml-core
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    MCTSLab
+    MCTSLab.Agent
+    MCTSLab.AlphaBeta
+    MCTSLab.Connect4
+    MCTSLab.Game
+    MCTSLab.MCTS
+    MCTSLab.TicTacToe
+
+executable connect4
+  import:         shared
+  hs-source-dirs: app
+  main-is:        Main.hs
+  ghc-options:    -threaded -rtsopts "-with-rtsopts=-N8 -A16m"
+  build-depends:
+    , async                 ^>=2.2
+    , mcts-lab
+    , optparse-applicative  >=0.18 && <0.20
+
+test-suite mcts-lab-test
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  build-depends:
+    , mcts-lab
+    , tasty             ^>=1.5
+    , tasty-hunit       ^>=0.10
+    , tasty-quickcheck  ^>=0.11
+
+benchmark mcts-lab-bench
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: bench
+  main-is:        Main.hs
+  build-depends:
+    , mcts-lab
+    , tasty-bench  ^>=0.5
