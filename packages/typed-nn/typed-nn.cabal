@@ -1,0 +1,68 @@
+cabal-version:   3.0
+name:            typed-nn
+version:         0.1.0.0
+synopsis:        Neural networks whose layer sizes are checked by the compiler
+license:         BSD-3-Clause
+category:        Math
+build-type:      Simple
+extra-doc-files: README.md
+
+common shared
+  default-language: GHC2021
+  ghc-options:      -Wall -Wcompat -Widentities
+  build-depends:
+    , base    >=4.18 && <4.19
+    , vector  ^>=0.13
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    TypedNN
+    TypedNN.Datasets
+    TypedNN.Loss
+    TypedNN.Network
+    TypedNN.Optimizer
+    TypedNN.Serialize
+    TypedNN.Tensor
+    TypedNN.Train
+
+  build-depends:
+    , ml-core
+    , optic-ad
+    , transformers  ^>=0.6
+
+executable typed-nn-train
+  import:         shared
+  hs-source-dirs: app
+  main-is:        Main.hs
+  build-depends:
+    , ml-core
+    , optparse-applicative  >=0.18 && <0.20
+    , typed-nn
+
+test-suite typed-nn-test
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  other-modules:  IllTyped
+  build-depends:
+    , ml-core
+    , ml-testkit
+    , optic-ad
+    , tasty             ^>=1.5
+    , tasty-hunit       ^>=0.10
+    , tasty-quickcheck  ^>=0.11
+    , typed-nn
+
+benchmark typed-nn-bench
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: bench
+  main-is:        Main.hs
+  build-depends:
+    , ml-core
+    , optic-ad
+    , tasty-bench  ^>=0.5
+    , typed-nn

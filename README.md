@@ -8,11 +8,11 @@ The aim is to show where Haskell's types, purity and concurrency tools help with
 
 | Package | What it does | Status |
 |---|---|---|
+| [`typed-nn`](packages/typed-nn) | Neural networks whose layer sizes are checked by the compiler | Ready |
 | [`optic-ad`](packages/optic-ad) | Reverse-mode automatic differentiation from composable functions | Ready |
 | [`ml-core`](packages/ml-core) | Stable numerics, evaluation metrics and seeded randomness | Ready |
 | [`ml-testkit`](packages/ml-testkit) | Test helpers for gradients, random samples and type errors | Ready |
-| `typed-nn` | Neural networks whose layer sizes are checked by the compiler | Next |
-| `stream-etl` | Feature engineering with bounded memory | Planned |
+| `stream-etl` | Feature engineering with bounded memory | Next |
 | `bayes-dsl` | Probabilistic models with interchangeable inference | Planned |
 | `mcts-lab` | Alpha-beta and Monte Carlo tree search for Connect 4 | Planned |
 
@@ -24,6 +24,7 @@ You need GHC 9.6.7 and Cabal 3.10 or later, both available through [GHCup](https
 cabal update
 cabal test all
 cabal run optic-ad-walkthrough
+cabal run typed-nn-train -- spiral
 ```
 
 The best place to start reading is the [differentiation walkthrough](packages/optic-ad/walkthrough/Main.lhs), which builds reverse-mode differentiation from scratch in one runnable file.

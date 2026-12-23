@@ -55,5 +55,7 @@ jobs:
         run: cabal test all --test-show-details=direct
       - name: Run the differentiation walkthrough
         run: cabal run optic-ad-walkthrough
+      - name: Train an example network
+        run: cabal run typed-nn-train -- spiral
       - name: Documentation
         run: cabal haddock all

@@ -82,7 +82,7 @@ packages:
     -- examples/*.cabal is added in phase 3
 
 with-compiler: ghc-9.6.7
-index-state: 2026-12-16T00:00:00Z
+index-state: 2026-12-15T23:57:55Z
 
 tests: True
 benchmarks: True
@@ -186,7 +186,7 @@ Both protections are needed. Without the role annotations, `coerce` could turn a
 
 ```haskell
 data Params (sizes :: [Nat]) where
-  Output :: KnownNat n => Params '[n]
+  Output :: (KnownNat n, 1 <= n) => Params '[n]
   (:&)   :: (KnownNat i, KnownNat o)
          => Dense i o -> Params (o ': rest) -> Params (i ': o ': rest)
 
@@ -201,6 +201,7 @@ Gradients have the same type as parameters, so an update can only combine matchi
 **Requirements.**
 
 - The forward pass and loss are `Diff` values built with `optic-ad`.
+- A network has at least one output, so choosing the most likely class always works.
 - Softmax and cross-entropy are combined into one stable primitive that takes logits.
 - The optimizers are SGD with momentum, and Adam.
 - Initialization and shuffling take explicit seeds.
