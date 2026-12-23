@@ -1,0 +1,41 @@
+cabal-version:   3.0
+name:            ml-testkit
+version:         0.1.0.0
+synopsis:        Test helpers for numeric, statistical and type-level properties
+license:         BSD-3-Clause
+category:        Testing
+build-type:      Simple
+extra-doc-files: README.md
+
+common shared
+  default-language: GHC2021
+  ghc-options:      -Wall -Wcompat -Widentities
+  build-depends:    base >=4.18 && <4.19
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    ML.Testkit.Approx
+    ML.Testkit.Gradient
+    ML.Testkit.Statistics
+    ML.Testkit.Types
+
+  build-depends:
+    , QuickCheck   >=2.14 && <2.20
+    , tasty-hunit  ^>=0.10
+
+test-suite ml-testkit-test
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  other-modules:
+    IllTyped
+    Sized
+
+  build-depends:
+    , ml-testkit
+    , tasty             ^>=1.5
+    , tasty-hunit
+    , tasty-quickcheck  ^>=0.11
