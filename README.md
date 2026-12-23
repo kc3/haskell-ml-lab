@@ -9,16 +9,27 @@ The aim is to show where Haskell's types, purity and concurrency tools help with
 | Package | What it does | Status |
 |---|---|---|
 | [`typed-nn`](packages/typed-nn) | Neural networks whose layer sizes are checked by the compiler | Ready |
+| [`stream-etl`](packages/stream-etl) | Parallel feature engineering in bounded memory | Ready |
 | [`optic-ad`](packages/optic-ad) | Reverse-mode automatic differentiation from composable functions | Ready |
 | [`ml-core`](packages/ml-core) | Stable numerics, evaluation metrics and seeded randomness | Ready |
 | [`ml-testkit`](packages/ml-testkit) | Test helpers for gradients, random samples and type errors | Ready |
-| `stream-etl` | Feature engineering with bounded memory | Next |
-| `bayes-dsl` | Probabilistic models with interchangeable inference | Planned |
+| `bayes-dsl` | Probabilistic models with interchangeable inference | Next |
 | `mcts-lab` | Alpha-beta and Monte Carlo tree search for Connect 4 | Planned |
+
+## See it work together
+
+The [occupancy demo](examples) predicts whether a room is occupied from a week of sensor readings. `stream-etl` parses the files and computes rolling features, and `typed-nn` trains on them with gradients from `optic-ad`:
+
+```sh
+sh examples/fetch-occupancy.sh
+cabal run occupancy
+```
+
+On the following week, logistic regression reaches 97.5% accuracy, compared with 79.0% for always choosing the most common class. A network with a hidden layer does worse than logistic regression, and the [demo's README](examples) shows why.
 
 ## Try it
 
-You need GHC 9.6.7 and Cabal 3.10 or later, both available through [GHCup](https://www.haskell.org/ghcup/). Development and testing use Linux.
+You need GHC 9.6.7 and Cabal 3.10 or later, both available through [GHCup](https://www.haskell.org/ghcup/). Development and testing use Linux. The first build compiles all dependencies, which takes several minutes.
 
 ```sh
 cabal update

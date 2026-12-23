@@ -1,0 +1,48 @@
+cabal-version:   3.0
+name:            examples
+version:         0.1.0.0
+synopsis:        Programs that use several packages from this repository
+license:         BSD-3-Clause
+category:        Math
+build-type:      Simple
+extra-doc-files: README.md
+
+common shared
+  default-language: GHC2021
+  ghc-options:      -Wall -Wcompat -Widentities
+  build-depends:
+    , base        >=4.18 && <4.19
+    , bytestring  ^>=0.11
+    , conduit     ^>=1.3
+    , ml-core
+    , stream-etl
+    , typed-nn
+    , vector      ^>=0.13
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules: Occupancy
+  build-depends:
+    , megaparsec  ^>=9.8
+    , time        ^>=1.12
+
+executable occupancy
+  import:         shared
+  hs-source-dirs: app
+  main-is:        Main.hs
+  ghc-options:    -threaded -with-rtsopts=-N4
+  build-depends:
+    , examples
+    , optparse-applicative  >=0.18 && <0.20
+
+test-suite examples-test
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  ghc-options:    -threaded
+  build-depends:
+    , examples
+    , tasty        ^>=1.5
+    , tasty-hunit  ^>=0.10

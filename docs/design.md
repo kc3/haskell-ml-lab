@@ -79,7 +79,7 @@ The table lists only packages in this repository. Any package's test suite may u
 ```cabal
 packages:
     packages/*/*.cabal
-    -- examples/*.cabal is added in phase 3
+    examples/*.cabal
 
 with-compiler: ghc-9.6.7
 index-state: 2026-12-15T23:57:55Z
@@ -229,11 +229,12 @@ The type system guarantees that sizes agree inside the library's public API. It 
 **Design.** The pipeline uses `conduit` for streaming, `megaparsec` for parsing, and `async` with STM for concurrency.
 
 ```text
-read rows → chunk → parse in parallel → restore order → windowed features → output
+read rows → chunk → parse in parallel → restore order → windowed features → format in parallel → output
                                               └→ rejected rows
 ```
 
 - **Order.** Rolling features depend on row order, so only parsing runs in parallel. The reader places a handle for each chunk's result in a bounded queue, and the consumer takes handles in input order.
+- **Output.** Turning numbers into text costs more than computing the features, so the command-line tool runs a second parallel stage for it.
 - **Backpressure.** The queue bound limits the number of chunks in progress. The reader waits when it is full.
 - **Evaluation.** Workers fully evaluate their results. Otherwise laziness would move the parsing work to the consumer.
 - **Failures.** Rejected rows keep their line number, original text and parse error. An unexpected exception cancels all workers and is reported.
@@ -349,9 +350,9 @@ The `examples` package connects `stream-etl` to `typed-nn`:
 CSV → stream-etl → features → checked conversion to Vec n → training → evaluation
 ```
 
-- **Proposed dataset:** UCI Occupancy Detection, which predicts whether a room is occupied from time-ordered sensor readings. Its license and download source will be confirmed before use. The data is downloaded by a script, not committed.
+- **Dataset:** UCI Occupancy Detection, which predicts whether a room is occupied from time-ordered sensor readings. It is licensed under CC BY 4.0. A script downloads the data and checks it against a known checksum; the data is not committed.
 - **Synthetic data:** a seeded generator produces the large multi-key inputs for memory and throughput tests.
-- **Split:** by time, so the model is never evaluated on readings older than its training data.
+- **Split:** by time, so the model is never evaluated on readings older than its training data. The program refuses files that break this rule.
 - **Scaling:** normalization values come from the training set only.
 - **Baselines:** results are reported beside a majority-class predictor and logistic regression.
 
@@ -443,7 +444,3 @@ Accelerate support would be an optional `typed-nn-accelerate` package that compi
 | License | BSD-3-Clause | Common for Haskell libraries |
 | Demo dataset | UCI Occupancy Detection | Small, time-ordered data that suits rolling features |
 | Stretch goal | Shape-typed attention block | Closest to current AI work |
-
-### Still open
-
-- The license and download source of the demo dataset must be confirmed before phase 3.
