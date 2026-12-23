@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: haskell-actions/run-fourmolu@v13
+        with:
+          version: "0.21.1.0"
+      - uses: haskell-actions/hlint-setup@v2
+        with:
+          version: "3.10"
+      - uses: haskell-actions/hlint-run@v2
+        with:
+          path: packages/
+          fail-on: suggestion
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: haskell-actions/setup@v2
+        id: setup
+        with:
+          ghc-version: "9.6.7"
+          cabal-version: "3.14.2.0"
+      # Writes cabal.project.local, so every later step uses the same options.
+      # These GHC options apply only to the packages in this repository.
+      - name: Configure
+        run: |
+          cabal configure --ghc-options=-Werror
+          cabal build all --dry-run
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.setup.outputs.cabal-store }}
+          key: cabal-${{ runner.os }}-${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-${{ steps.setup.outputs.ghc-version }}-
+      - name: Build
+        run: cabal build all
+      - name: Test
+        run: cabal test all --test-show-details=direct
+      - name: Run the differentiation walkthrough
+        run: cabal run optic-ad-walkthrough
+      - name: Documentation
+        run: cabal haddock all
