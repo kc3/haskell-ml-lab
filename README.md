@@ -10,11 +10,11 @@ The aim is to show where Haskell's types, purity and concurrency tools help with
 |---|---|---|
 | [`typed-nn`](packages/typed-nn) | Neural networks whose layer sizes are checked by the compiler | Ready |
 | [`stream-etl`](packages/stream-etl) | Parallel feature engineering in bounded memory | Ready |
+| [`bayes-dsl`](packages/bayes-dsl) | Probabilistic models with interchangeable inference | Ready |
 | [`optic-ad`](packages/optic-ad) | Reverse-mode automatic differentiation from composable functions | Ready |
 | [`ml-core`](packages/ml-core) | Stable numerics, evaluation metrics and seeded randomness | Ready |
 | [`ml-testkit`](packages/ml-testkit) | Test helpers for gradients, random samples and type errors | Ready |
-| `bayes-dsl` | Probabilistic models with interchangeable inference | Next |
-| `mcts-lab` | Alpha-beta and Monte Carlo tree search for Connect 4 | Planned |
+| `mcts-lab` | Alpha-beta and Monte Carlo tree search for Connect 4 | Next |
 
 ## See it work together
 
@@ -36,6 +36,7 @@ cabal update
 cabal test all
 cabal run optic-ad-walkthrough
 cabal run typed-nn-train -- spiral
+cabal run ab-test
 ```
 
 The best place to start reading is the [differentiation walkthrough](packages/optic-ad/walkthrough/Main.lhs), which builds reverse-mode differentiation from scratch in one runnable file.

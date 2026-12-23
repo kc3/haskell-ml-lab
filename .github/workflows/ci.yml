@@ -57,6 +57,8 @@ jobs:
         run: cabal run optic-ad-walkthrough
       - name: Train an example network
         run: cabal run typed-nn-train -- spiral
+      - name: Run the A/B test example
+        run: cabal run ab-test
       # The input is larger than the heap limit, so this fails if rows are kept.
       - name: Process 1M rows with a 64 MB heap limit
         run: |

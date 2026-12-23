@@ -288,6 +288,9 @@ conversionRate visits = do
 1. **Prior sampling**, which ignores observations and factors.
 2. **Likelihood-weighted importance sampling.**
 3. **Single-site trace Metropolis-Hastings.** Each step resamples one site from its prior and reuses the others where possible.
+4. **Exact enumeration**, for models whose choices are all yes or no. It gives the other algorithms a reference to be tested against.
+
+The first three share one function that runs a model once, reusing any choices it is given. Enumeration interprets the model in a different way, following every branch.
 
 For Metropolis-Hastings, the log acceptance ratio is the sum of:
 
@@ -303,7 +306,7 @@ The last term matters when a random choice changes which other sites exist.
 - A Normal-Normal model with known variance matches its closed-form posterior.
 - A small model with a varying number of sites matches exact enumeration.
 - Sampler moments and densities match known values for every distribution.
-- The same model value runs under all three algorithms.
+- The same model value runs under all of the algorithms.
 
 **Deliverables.** The library, and an A/B conversion-rate example that reports credible intervals, effective sample size and acceptance rate.
 
@@ -396,7 +399,7 @@ CI builds benchmarks but doesn't use their timings, because shared runners are t
 | **2** | `typed-nn` | A typed network learns the spiral dataset using `optic-ad` gradients |
 | **3** | `stream-etl` and the end-to-end demo | The demo runs from CSV to evaluation, and memory results are recorded |
 | **Public release** | Root README and final review | A new user can clone the repository and run the demo from the instructions |
-| **4** | `bayes-dsl` | All three algorithms pass their reference tests |
+| **4** | `bayes-dsl` | All of the algorithms pass their reference tests |
 | **5** | `mcts-lab` | Tournament results are published |
 | **6** | One stretch goal | See below |
 

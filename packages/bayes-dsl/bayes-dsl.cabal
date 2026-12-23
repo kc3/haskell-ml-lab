@@ -1,0 +1,58 @@
+cabal-version:   3.0
+name:            bayes-dsl
+version:         0.1.0.0
+synopsis:        Probabilistic models with interchangeable inference
+license:         BSD-3-Clause
+category:        Statistics
+build-type:      Simple
+extra-doc-files: README.md
+
+common shared
+  default-language: GHC2021
+  ghc-options:      -Wall -Wcompat -Widentities
+  build-depends:
+    , base     >=4.18 && <4.19
+    , ml-core
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    BayesDSL
+    BayesDSL.Distribution
+    BayesDSL.Inference
+    BayesDSL.Model
+    BayesDSL.Summary
+
+  build-depends:
+    , containers  ^>=0.6
+    , vector      ^>=0.13
+
+executable ab-test
+  import:         shared
+  hs-source-dirs: app
+  main-is:        Main.hs
+  build-depends:
+    , bayes-dsl
+    , optparse-applicative  >=0.18 && <0.20
+
+test-suite bayes-dsl-test
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  build-depends:
+    , bayes-dsl
+    , ml-testkit
+    , tasty             ^>=1.5
+    , tasty-hunit       ^>=0.10
+    , tasty-quickcheck  ^>=0.11
+
+benchmark bayes-dsl-bench
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: bench
+  main-is:        Main.hs
+  build-depends:
+    , bayes-dsl
+    , tasty-bench  ^>=0.5
