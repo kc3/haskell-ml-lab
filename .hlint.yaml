@@ -1,0 +1,9 @@
+# Pullbacks read best as explicit functions from output to input
+# sensitivities, so rules that rewrite small lambdas are off.
+- ignore: {name: Avoid lambda}
+- ignore: {name: Use bimap}
+- ignore: {name: Use tuple-section}
+- ignore: {name: Use uncurry}
+
+# -1 / 0 is a common way to write negative infinity.
+- ignore: {name: Parenthesize unary negation}

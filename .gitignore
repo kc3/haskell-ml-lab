@@ -1,0 +1,9 @@
+dist-newstyle/
+cabal.project.local*
+.ghc.environment.*
+*.hi
+*.o
+*.hp
+*.prof
+.vscode/
+data/

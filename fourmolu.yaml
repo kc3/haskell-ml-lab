@@ -1,0 +1,7 @@
+indentation: 2
+column-limit: 90
+function-arrows: leading
+import-export-style: leading
+haddock-style: single-line
+newlines-between-decls: 1
+indent-wheres: true
