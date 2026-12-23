@@ -1,0 +1,52 @@
+cabal-version:   3.0
+name:            optic-ad
+version:         0.1.0.0
+synopsis:        Reverse-mode automatic differentiation from composable functions
+license:         BSD-3-Clause
+category:        Math
+build-type:      Simple
+extra-doc-files: README.md
+
+common shared
+  default-language: GHC2021
+  ghc-options:      -Wall -Wcompat -Widentities
+  build-depends:    base >=4.18 && <4.19
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    OpticAD
+    OpticAD.Diff
+    OpticAD.Scalar
+
+executable optic-ad-walkthrough
+  import:         shared
+  hs-source-dirs: walkthrough
+  main-is:        Main.lhs
+  build-depends:  optic-ad
+
+test-suite optic-ad-test
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  build-depends:
+    , ad                ^>=4.5
+    , ml-testkit
+    , optic-ad
+    , tasty             ^>=1.5
+    , tasty-hunit       ^>=0.10
+    , tasty-quickcheck  ^>=0.11
+
+benchmark optic-ad-bench
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: bench
+  main-is:        Main.hs
+  build-depends:
+    , ad           ^>=4.5
+    , ml-testkit
+    , optic-ad
+    , tasty-bench  ^>=0.5
+    , tasty-hunit  ^>=0.10
