@@ -143,6 +143,10 @@ b = 1.
 Further reading
 ---------------
 
-Conal Elliott, "The Simple Essence of Automatic Differentiation", derives this
-construction from a specification. Brendan Fong, David Spivak and Remy
-Tuyeras, "Backprop as Functor", describes learning in terms of categories.
+Conal Elliott, "The Simple Essence of Automatic Differentiation"
+(https://arxiv.org/abs/1804.00746), treats derivatives as linear maps. The
+pullback here is the dual of that map, which runs in the opposite direction.
+
+Brendan Fong, David Spivak and Remy Tuyeras, "Backprop as Functor"
+(https://arxiv.org/abs/1711.10455), shows that a layer which can update itself
+and pass a request back to the layer before can be composed like a function.

@@ -151,7 +151,7 @@ matVec (UnsafeMat m) (UnsafeVec x) = UnsafeVec (S.generate rows rowDot)
   where
     rows = dimension @r
     columns = dimension @c
-    -- Written as a loop because sum and zipWith were about three times slower.
+    -- This loop is about three times as fast as using sum and zipWith.
     rowDot i = go 0 0
       where
         row = i * columns

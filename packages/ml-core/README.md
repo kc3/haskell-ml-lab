@@ -33,10 +33,6 @@ draw = evalRand normal (seeded 42)
 - `softmax` and `logSoftmax` need finite scores.
 - Random numbers come from `splitmix`. They aren't suitable for cryptography.
 
-## Related work
+## Related libraries
 
-[`log-domain`](https://hackage.haskell.org/package/log-domain) provides a number type for logarithmic arithmetic, and [`mwc-random`](https://hackage.haskell.org/package/mwc-random) offers more distributions. This package covers only what the rest of the repository needs.
-
-## Would Python be better here?
-
-SciPy and scikit-learn cover far more. The Haskell difference is in the types: a random computation is marked as `Rand`, so hidden global random state can't affect a result, and an undefined metric is a separate case rather than a number.
+[`log-domain`](https://hackage.haskell.org/package/log-domain) provides a number type for logarithmic arithmetic, and [`mwc-random`](https://hackage.haskell.org/package/mwc-random) offers more distributions.

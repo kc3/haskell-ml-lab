@@ -5,10 +5,10 @@ Turns raw sensor data into rolling features, using several cores and a fixed amo
 ## The idea
 
 ```text
-read bytes → split into lines → parse in parallel → restore order → rolling features
+read bytes → split into lines → parse in parallel → restore order → rolling features → format in parallel → write
 ```
 
-Rolling features depend on the order of rows, so parallel work must not change it. Here, only parsing runs in parallel, and results are put back in order before features are computed. The output is the same for any number of workers.
+Rolling features depend on the order of rows, so parallel work must not change it. Only parsing and formatting run in parallel, and results are put back in order after each. The output is the same for any number of workers.
 
 Malformed lines don't stop the pipeline or affect other rows. Each comes out in its place with its line number, its text and an explanation.
 
@@ -54,9 +54,7 @@ Peak live heap with 4 workers, 100 sensors, 4 measurements and a window of 20:
 | 1,000,000 | 88 MB | 3.7 MB |
 | 10,000,000 | 883 MB | 3.9 MB |
 
-Memory depends on the number of sensors, the window size, the number of workers and the chunk size. It doesn't depend on the number of rows, but it does grow with the number of different sensors. Lines are cut off at a length limit, so a file without line breaks can't use up memory either.
-
-CI processes 1,000,000 rows with the heap limited to 64 MB, less than the size of the input.
+Memory depends on the number of sensors, the window size, the number of workers and the chunk size, but not on the number of rows. Lines are cut off at a length limit, so a file without line breaks can't use up memory either.
 
 ## Speed
 
@@ -69,11 +67,11 @@ Computing features for 1,000,000 rows, without writing them:
 | 4 | 436,000 |
 | 8 | 311,000 |
 
-Parsing is the only parallel step here. Splitting lines and computing features each run on one thread, which limits the gain, and with 8 workers the extra coordination makes it slower.
+Splitting lines and computing features each run on one thread, which limits the gain. With 8 workers, the extra coordination makes it slower.
 
-Writing features to a file is slower, at about 119,000 rows per second with 4 workers, because each row has 16 numbers to turn into text. The command-line tool runs that step in parallel as well.
+Writing the features to a file as well runs at about 119,000 rows per second with 4 workers, because each row has 16 numbers to turn into text.
 
-Measured on an Intel Core Ultra 7 155H under WSL2 with GHC 9.6.7. Each figure is from a single run, and they varied by roughly 15% between runs.
+Each figure is from a single run, and they varied by roughly 15% between runs. Measured on an Intel Core Ultra 7 155H under WSL2.
 
 ## How it works
 
@@ -95,12 +93,7 @@ Measured on an Intel Core Ultra 7 155H under WSL2 with GHC 9.6.7. Each figure is
 - Features match a direct calculation over each window.
 - Exceptions in the source, a worker or the consumer reach the caller without a deadlock.
 
-## Related work
+## Related libraries
 
 - [`streamly`](https://hackage.haskell.org/package/streamly) has concurrency built in, and can be faster.
 - [`cassava`](https://hackage.haskell.org/package/cassava) is a complete CSV library.
-- [`conduit`](https://hackage.haskell.org/package/conduit) provides the streams used here.
-
-## Would Python be better here?
-
-For data that fits in memory, `pandas` or `polars` is faster to write, and `polars` is likely to be faster to run. Haskell helps with custom processing: software transactional memory makes the worker queue short and safe, and the types make every caller handle rejected rows.

@@ -26,9 +26,9 @@ logistic regression         98.5%      97.5%      92.1%    96.1%
 one hidden layer of 16      99.1%      91.6%      74.7%    91.0%
 ```
 
-**The simpler model is better.** The network with a hidden layer fits the training week more closely but does worse on the next one, which is a sign of overfitting. With seeds 1 to 5, logistic regression scored between 96.7% and 97.5% on the test week, and the network between 90.4% and 93.3%.
+The simpler model is better. The network with a hidden layer fits the training week more closely but does worse on the next one, which is a sign of overfitting. With seeds 1 to 5, logistic regression scored between 96.7% and 97.5% on the test week, and the network between 90.4% and 93.3%.
 
-The network's settings were not adjusted after seeing these results. Choosing settings by their test score would make that score misleading. Improving the network fairly would need a separate validation set.
+No settings were chosen using the test results. Improving the network would need a separate validation set.
 
 ## How it works
 

@@ -160,7 +160,7 @@ mctsTests =
           forM_ [1 .. 5] $ \seed ->
             assertEqual name (Just answer) (mctsMove 1000 (board4 moves) seed)
     , testCase "never loses tic-tac-toe to a perfect player" $
-        -- With 2000 games per move, it still lost 1 game in 200.
+        -- 2000 games per move isn't enough: it loses about 1 game in 200.
         forM_ [1 .. 20] $ \seed -> do
           let play' a b = evalRand (playGame a b T3.emptyBoard) (seeded seed)
           assertBool "lost going first" (play' (mctsAgent 10000) perfect /= Win Second)

@@ -1,52 +1,42 @@
 # haskell-ml-lab
 
-Machine learning in Haskell, built from small packages: automatic differentiation, shape-typed neural networks, streaming feature engineering, probabilistic programming and game-tree search.
+Machine learning in Haskell, built from small packages that are short enough to read. Each one implements a published idea and shows what Haskell's types, purity and laziness contribute to it.
 
-The aim is to show where Haskell's types, purity and concurrency tools help with machine learning code, and to be honest about where they don't.
-
-## Packages
-
-| Package | What it does | Status |
+| Package | What it does | Main idea |
 |---|---|---|
-| [`typed-nn`](packages/typed-nn) | Neural networks and attention, with sizes checked by the compiler | Ready |
-| [`stream-etl`](packages/stream-etl) | Parallel feature engineering in bounded memory | Ready |
-| [`bayes-dsl`](packages/bayes-dsl) | Probabilistic models with interchangeable inference | Ready |
-| [`optic-ad`](packages/optic-ad) | Reverse-mode automatic differentiation from composable functions | Ready |
-| [`ml-core`](packages/ml-core) | Stable numerics, evaluation metrics and seeded randomness | Ready |
-| [`ml-testkit`](packages/ml-testkit) | Test helpers for gradients, random samples and type errors | Ready |
-| [`mcts-lab`](packages/mcts-lab) | Alpha-beta and Monte Carlo tree search for Connect 4 | Ready |
+| [`optic-ad`](packages/optic-ad) | Reverse-mode automatic differentiation | A derivative is a function that composes, so no tape is needed |
+| [`typed-nn`](packages/typed-nn) | Neural networks and attention | Sizes are part of the type, so mismatched layers don't compile |
+| [`bayes-dsl`](packages/bayes-dsl) | Probabilistic models | One model runs under several inference algorithms |
+| [`mcts-lab`](packages/mcts-lab) | Alpha-beta and Monte Carlo tree search | Game trees are lazy, so rules and search are separate |
+| [`stream-etl`](packages/stream-etl) | Parallel feature engineering | Memory stays bounded and output doesn't depend on the number of threads |
+| [`ml-core`](packages/ml-core) | Stable numerics, metrics and seeded randomness | |
+| [`ml-testkit`](packages/ml-testkit) | Test helpers for gradients, random samples and type errors | |
 
-## See it work together
+The [occupancy demo](examples) connects three of them: `stream-etl` computes features from sensor readings, and `typed-nn` learns from them with gradients from `optic-ad`.
 
-The [occupancy demo](examples) predicts whether a room is occupied from a week of sensor readings. `stream-etl` parses the files and computes rolling features, and `typed-nn` trains on them with gradients from `optic-ad`:
+## Run it
 
-```sh
-sh examples/fetch-occupancy.sh
-cabal run occupancy
-```
-
-On the following week, logistic regression reaches 97.5% accuracy, compared with 79.0% for always choosing the most common class. A network with a hidden layer does worse than logistic regression, and the [demo's README](examples) shows why.
-
-## Try it
-
-You need GHC 9.6.7 and Cabal 3.10 or later, both available through [GHCup](https://www.haskell.org/ghcup/). Development and testing use Linux. The first build compiles all dependencies, which takes several minutes.
+You need Linux or WSL2, with GHC 9.6.7 and Cabal 3.10 or later from [GHCup](https://www.haskell.org/ghcup/). The first build compiles all dependencies, which takes several minutes.
 
 ```sh
 cabal update
 cabal test all
-cabal run optic-ad-walkthrough
-cabal run typed-nn-train -- spiral
-cabal run typed-nn-recall
-cabal run ab-test
-cabal run connect4 -- play
 ```
 
-The best place to start reading is the [differentiation walkthrough](packages/optic-ad/walkthrough/Main.lhs), which builds reverse-mode differentiation from scratch in one runnable file.
+| Command | What it shows |
+|---|---|
+| `cabal run optic-ad-walkthrough` | Differentiation built from scratch in [one file](packages/optic-ad/walkthrough/Main.lhs) |
+| `cabal run typed-nn-train -- spiral` | Training a small classifier |
+| `cabal run typed-nn-recall` | Attention compared with a fully connected network |
+| `cabal run ab-test` | Two inference algorithms on one A/B test |
+| `cabal run connect4 -- play` | Connect 4 against the computer |
+| `sh examples/fetch-occupancy.sh && cabal run occupancy` | The end-to-end demo |
 
-## Design
+## Scope
 
-- [Design document](docs/design.md): goals, architecture and roadmap
-- [Decision records](docs/decisions): why particular tools and approaches were chosen
+The packages are for learning and experiments. They run on the CPU, without BLAS or a GPU, and aren't published on Hackage. For production work, PyTorch, JAX, Stan and Polars are faster and far more complete.
+
+The [design document](docs/design.md) explains how the packages fit together and why they are built this way.
 
 ## License
 

@@ -28,10 +28,6 @@ The second test matters. Without it, the first could pass because of an unrelate
 - Finite differences are unreliable near points where a function isn't smooth.
 - A deferred type error is found only if evaluating the expression reaches it.
 
-## Related work
+## Related libraries
 
 [`should-not-typecheck`](https://hackage.haskell.org/package/should-not-typecheck) uses the same technique. This version also checks what the error message says.
-
-## Would Python be better here?
-
-`numpy.testing` and PyTorch's `gradcheck` cover the numeric helpers well. Testing that a program is rejected before it runs only makes sense with a type checker; the closest Python equivalent is testing the output of `mypy`.
