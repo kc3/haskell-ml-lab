@@ -12,6 +12,10 @@ module IllTyped
   , rightInput
   , wrongLabel
   , rightLabel
+  , wrongLength
+  , rightLength
+  , wrongAttention
+  , rightAttention
   , coercedVector
   , coercedMatrix
   , unchangedVector
@@ -52,6 +56,21 @@ wrongLabel true = evaluate (softmaxCrossEntropy true) (replicateVec 0 :: Vec 3)
 
 rightLabel :: Label 3 -> Double
 rightLabel true = evaluate (softmaxCrossEntropy true) (replicateVec 0 :: Vec 3)
+
+sequenceModel :: SequenceModel 3 2 4 5 2
+sequenceModel = zero
+
+wrongLength :: Vec 2
+wrongLength = sequenceLogits sequenceModel (zero :: Mat 6 2)
+
+rightLength :: Vec 2
+rightLength = sequenceLogits sequenceModel (zero :: Mat 3 2)
+
+wrongAttention :: Block 4 5
+wrongAttention = Block (zero :: Attention 3) zero zero
+
+rightAttention :: Block 4 5
+rightAttention = Block (zero :: Attention 4) zero zero
 
 coercedVector :: Vec 4
 coercedVector = coerce (replicateVec 0 :: Vec 3)

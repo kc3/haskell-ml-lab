@@ -19,10 +19,12 @@ library
   hs-source-dirs:  src
   exposed-modules:
     TypedNN
+    TypedNN.Attention
     TypedNN.Datasets
     TypedNN.Loss
     TypedNN.Network
     TypedNN.Optimizer
+    TypedNN.Parameters
     TypedNN.Serialize
     TypedNN.Tensor
     TypedNN.Train
@@ -38,6 +40,16 @@ executable typed-nn-train
   main-is:        Main.hs
   build-depends:
     , ml-core
+    , optparse-applicative  >=0.18 && <0.20
+    , typed-nn
+
+executable typed-nn-recall
+  import:         shared
+  hs-source-dirs: recall
+  main-is:        Main.hs
+  build-depends:
+    , ml-core
+    , optic-ad
     , optparse-applicative  >=0.18 && <0.20
     , typed-nn
 

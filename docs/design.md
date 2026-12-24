@@ -209,6 +209,8 @@ Gradients have the same type as parameters, so an update can only combine matchi
 - Data whose size is known only at runtime enters through one checked conversion, built on `someNatVal` and `sameNat`.
 - Numeric kernels live in one module and work on whole arrays (section 8).
 
+**Attention.** `SequenceModel n i d h o` classifies sequences of `n` positions with one single-head attention block. The sequence length `n` and model size `d` are in its type. It is built from the same tensors and `Diff` values as the fully connected networks, and a `Parameters` class lets one optimizer and training loop serve both.
+
 The type system guarantees that sizes agree inside the library's public API. It doesn't check the kernels themselves, input data, or whether training converges.
 
 **Tests.**
@@ -216,9 +218,10 @@ The type system guarantees that sizes agree inside the library's public API. It 
 - **Must not compile:** mismatched layers, a gradient from another architecture, and coercion between sizes. Each case has a nearly identical version that must compile, so a typo can't make the test pass.
 - **Gradients:** parameter gradients match finite differences within a relative tolerance of `1e-5`, using smooth activations or inputs away from kinks.
 - **Kernels:** results match a simple list-based implementation.
-- **Training:** the network learns XOR and a spiral dataset to a fixed accuracy from fixed seeds.
+- **Attention:** results match a list-based version, and gradients match finite differences.
+- **Training:** networks learn XOR, a spiral dataset and a recall task to a fixed accuracy from fixed seeds.
 
-**Deliverables.** The library, a command-line trainer that reports loss and accuracy per epoch, and kernel benchmarks.
+**Deliverables.** The library, a command-line trainer that reports loss and accuracy per epoch, a comparison of attention with a fully connected network, and benchmarks.
 
 **Prior art.** `hasktorch`, `grenade`, `backprop`.
 
@@ -401,9 +404,9 @@ CI builds benchmarks but doesn't use their timings, because shared runners are t
 | **Public release** | Root README and final review | A new user can clone the repository and run the demo from the instructions |
 | **4** | `bayes-dsl` | All of the algorithms pass their reference tests |
 | **5** | `mcts-lab` | Tournament results are published |
-| **6** | One stretch goal | See below |
+| **6** | A single-head attention block in `typed-nn` | It learns a small sequence task, and is compared with a fully connected network |
 
-**Stretch goal.** The default is a single-head attention block with sequence length and model size in its type, trained on a small sequence task. The alternative is a `typed-nn` value network that guides MCTS.
+**A possible next step.** A `typed-nn` value network could guide the tree search in `mcts-lab`.
 
 ---
 

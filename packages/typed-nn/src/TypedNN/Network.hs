@@ -21,10 +21,7 @@ module TypedNN.Network
   , Input
   , Final
   , KnownArch (..)
-  , mapParams
-  , zipParamsWith
-  , flatten
-  , unflatten
+  , randomDense
 
     -- * Differentiable parts
   , forward
@@ -34,15 +31,13 @@ module TypedNN.Network
 where
 
 import Control.Category (id, (>>>))
-import Control.Monad.Trans.Class (lift)
-import Control.Monad.Trans.State.Strict (StateT (..))
 import Data.Functor.Identity (Identity (..))
 import Data.Vector.Storable (Vector)
-import Data.Vector.Storable qualified as S
 import GHC.TypeLits (KnownNat, Nat, type (<=))
-import ML.Core.RNG (Rand, normal)
+import ML.Core.RNG (Rand)
 import OpticAD (Additive (..), Diff (..), evaluate, exr, gradient, par)
 import OpticAD qualified as AD
+import TypedNN.Parameters
 import TypedNN.Tensor
 import Prelude hiding (id)
 
@@ -121,63 +116,51 @@ instance
 
 instance (KnownNat i, KnownNat o) => Additive (Dense i o) where
   zero = Dense zero zero
-  Dense w b ^+^ Dense w' b' = Dense (w ^+^ w') (b ^+^ b')
+  (^+^) = zipParamsWith (+)
+
+instance (KnownNat i, KnownNat o) => Parameters (Dense i o) where
+  mapParams f (Dense w b) = Dense (mapParams f w) (mapParams f b)
+  zipParamsWith f (Dense w b) (Dense w' b') =
+    Dense (zipParamsWith f w w') (zipParamsWith f b b')
+  arrays (Dense w b) = arrays w <> arrays b
+  takeArrays = Dense <$> takeArrays <*> takeArrays
 
 instance (KnownArch sizes) => Additive (Params sizes) where
   zero = runIdentity (buildParams (Identity zero))
   (^+^) = zipParamsWith (+)
 
--- | Apply a function to every parameter.
-mapParams :: (Double -> Double) -> Params sizes -> Params sizes
-mapParams _ Output = Output
-mapParams f (Dense w b :& rest) =
-  Dense (mapMat f w) (mapVec f b) :& mapParams f rest
-
--- | Combine the parameters of two networks with the same architecture.
-zipParamsWith
-  :: (Double -> Double -> Double) -> Params sizes -> Params sizes -> Params sizes
-zipParamsWith _ Output Output = Output
-zipParamsWith f (Dense w b :& rest) (Dense w' b' :& rest') =
-  Dense (zipMatWith f w w') (zipVecWith f b b') :& zipParamsWith f rest rest'
-
--- | All parameters in one array: each layer's weights, then its biases.
-flatten :: Params sizes -> Vector Double
-flatten = S.concat . pieces
-  where
-    pieces :: Params s -> [Vector Double]
-    pieces Output = []
-    pieces (Dense w b :& rest) = matElements w : toVector b : pieces rest
-
--- | The inverse of 'flatten'. 'Nothing' if the array has the wrong length.
-unflatten :: (KnownArch sizes) => Vector Double -> Maybe (Params sizes)
-unflatten numbers = do
-  (result, unused) <- runStateT (buildParams layer) numbers
-  if S.null unused then Just result else Nothing
-  where
-    layer :: forall i o. (KnownNat i, KnownNat o) => StateT (Vector Double) Maybe (Dense i o)
-    layer =
-      Dense
-        <$> (takeNumbers (dimension @o * dimension @i) >>= lift . mat)
-        <*> (takeNumbers (dimension @o) >>= lift . vec)
-    takeNumbers n = StateT (Just . S.splitAt n)
+instance (KnownArch sizes) => Parameters (Params sizes) where
+  mapParams f = go
+    where
+      go :: Params s -> Params s
+      go Output = Output
+      go (layer :& rest) = mapParams f layer :& go rest
+  zipParamsWith f = go
+    where
+      go :: Params s -> Params s -> Params s
+      go Output Output = Output
+      go (layer :& rest) (layer' :& rest') = zipParamsWith f layer layer' :& go rest rest'
+  arrays = go
+    where
+      go :: Params s -> [Vector Double]
+      go Output = []
+      go (layer :& rest) = arrays layer <> go rest
+  takeArrays = buildParams takeArrays
 
 -- | Choose random weights and zero biases. Weights are scaled so that signals
 -- keep a similar size from layer to layer.
 initialize :: (KnownArch sizes) => Activation -> Rand (Model sizes)
-initialize act = Model act <$> buildParams layer
+initialize act = Model act <$> buildParams (randomDense gain)
   where
-    layer :: forall i o. (KnownNat i, KnownNat o) => Rand (Dense i o)
-    layer = do
-      let inputs = dimension @i
-          spread = sqrt (gain / fromIntegral inputs)
-      numbers <- S.replicateM (dimension @o * inputs) ((* spread) <$> normal)
-      case mat numbers of
-        Just w -> pure (Dense w zero)
-        Nothing -> error "initialize: impossible, the array has the size of the matrix"
     -- ReLU discards about half of its input, so it needs a larger scale.
     gain = case act of
       Relu -> 2
       _ -> 1
+
+-- | A layer with zero biases and random weights. The variance of each weight is
+-- the given number divided by the number of inputs.
+randomDense :: forall i o. (KnownNat i, KnownNat o) => Double -> Rand (Dense i o)
+randomDense gain = (`Dense` zero) <$> randomMat (sqrt (gain / fromIntegral (dimension @i)))
 
 -- | The scores a model gives to each class, before softmax.
 logits :: Model sizes -> Vec (Input sizes) -> Vec (Final sizes)

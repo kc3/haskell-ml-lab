@@ -4,6 +4,7 @@
 {-# LANGUAGE ExplicitNamespaces #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE RoleAnnotations #-}
+{-# LANGUAGE NoStarIsType #-}
 
 -- | Vectors and matrices with their sizes in their types.
 --
@@ -30,11 +31,20 @@ module TypedNN.Tensor
   , matVec
   , transposedMatVec
   , outer
+  , matMul
+  , transposeMat
+
+    -- * Rows
+  , mapRows
+  , zipRowsWith
+  , lastRow
+  , flattenMat
 
     -- * Labels
   , Label
   , label
   , labelIndex
+  , lastLabel
   , largest
   , oneHot
 
@@ -51,7 +61,16 @@ import Data.Type.Equality ((:~:) (..))
 import Data.Vector.Storable (Vector)
 import Data.Vector.Storable qualified as S
 import Data.Vector.Storable.Mutable qualified as M
-import GHC.TypeLits (KnownNat, Nat, SomeNat (..), natVal, sameNat, someNatVal, type (<=))
+import GHC.TypeLits
+  ( KnownNat
+  , Nat
+  , SomeNat (..)
+  , natVal
+  , sameNat
+  , someNatVal
+  , type (*)
+  , type (<=)
+  )
 import OpticAD (Additive (..))
 
 type role Vec nominal
@@ -168,6 +187,70 @@ outer (UnsafeVec y) (UnsafeVec x) = UnsafeMat $ S.create $ do
     rows = dimension @r
     columns = dimension @c
 
+-- | Multiply two matrices.
+matMul
+  :: forall r k c
+   . (KnownNat r, KnownNat k, KnownNat c)
+  => Mat r k
+  -> Mat k c
+  -> Mat r c
+matMul (UnsafeMat a) (UnsafeMat b) = UnsafeMat $ S.create $ do
+  result <- M.replicate (rows * columns) 0
+  loop rows $ \i ->
+    loop middle $ \j -> do
+      let aij = S.unsafeIndex a (i * middle + j)
+      loop columns $ \l ->
+        M.unsafeModify
+          result
+          (+ aij * S.unsafeIndex b (j * columns + l))
+          (i * columns + l)
+  pure result
+  where
+    rows = dimension @r
+    middle = dimension @k
+    columns = dimension @c
+
+-- | Swap rows and columns.
+transposeMat :: forall r c. (KnownNat r, KnownNat c) => Mat r c -> Mat c r
+transposeMat (UnsafeMat m) = UnsafeMat $ S.create $ do
+  result <- M.unsafeNew (rows * columns)
+  loop rows $ \i ->
+    loop columns $ \j ->
+      M.unsafeWrite result (j * rows + i) (S.unsafeIndex m (i * columns + j))
+  pure result
+  where
+    rows = dimension @r
+    columns = dimension @c
+
+rowAt :: forall r c. (KnownNat c) => Int -> Mat r c -> Vec c
+rowAt i (UnsafeMat m) = UnsafeVec (S.slice (i * dimension @c) (dimension @c) m)
+
+-- | Apply a function to every row.
+mapRows
+  :: forall r c d. (KnownNat r, KnownNat c) => (Vec c -> Vec d) -> Mat r c -> Mat r d
+mapRows f m =
+  UnsafeMat (S.concat [toVector (f (rowAt i m)) | i <- [0 .. dimension @r - 1]])
+
+-- | Combine two matrices row by row.
+zipRowsWith
+  :: forall r b c d
+   . (KnownNat r, KnownNat b, KnownNat c)
+  => (Vec b -> Vec c -> Vec d)
+  -> Mat r b
+  -> Mat r c
+  -> Mat r d
+zipRowsWith f a b =
+  UnsafeMat
+    (S.concat [toVector (f (rowAt i a) (rowAt i b)) | i <- [0 .. dimension @r - 1]])
+
+-- | The last row.
+lastRow :: forall r c. (KnownNat r, KnownNat c, 1 <= r) => Mat r c -> Vec c
+lastRow = rowAt (dimension @r - 1)
+
+-- | All rows joined into one vector.
+flattenMat :: Mat r c -> Vec (r * c)
+flattenMat (UnsafeMat m) = UnsafeVec m
+
 loop :: (Monad m) => Int -> (Int -> m ()) -> m ()
 loop n body = go 0
   where
@@ -191,6 +274,10 @@ label i
 -- | The number of a class.
 labelIndex :: Label n -> Int
 labelIndex (UnsafeLabel i) = i
+
+-- | The highest class number.
+lastLabel :: forall n. (KnownNat n, 1 <= n) => Label n
+lastLabel = UnsafeLabel (dimension @n - 1)
 
 -- | The position of the largest element, or of the first if there are several.
 largest :: (1 <= n) => Vec n -> Label n

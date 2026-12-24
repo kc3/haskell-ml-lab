@@ -1,4 +1,3 @@
-{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DerivingStrategies #-}
 
 -- | Rules for turning gradients into better parameters.
@@ -11,9 +10,8 @@ module TypedNN.Optimizer
   )
 where
 
-import GHC.TypeLits (Nat)
 import OpticAD (zero)
-import TypedNN.Network
+import TypedNN.Parameters
 
 -- | An update rule and its settings.
 data Optimizer
@@ -30,27 +28,28 @@ adam :: Double -> Optimizer
 adam rate = Adam rate 0.9 0.999 1e-8
 
 -- | What an optimizer remembers between updates.
-data OptimizerState (sizes :: [Nat]) = OptimizerState
+data OptimizerState p = OptimizerState
   { steps :: !Int
-  , velocity :: !(Params sizes)
+  , velocity :: !p
   -- ^ Accumulated gradients.
-  , magnitude :: !(Params sizes)
+  , magnitude :: !p
   -- ^ Accumulated squared gradients. Unused by 'SGD'.
   }
   deriving stock (Eq, Show)
 
 -- | The state before any updates.
-start :: (KnownArch sizes) => OptimizerState sizes
+start :: (Parameters p) => OptimizerState p
 start = OptimizerState 0 zero zero
 
 -- | Change parameters to reduce the loss, given its gradient.
 update
-  :: Optimizer
-  -> Params sizes
+  :: (Parameters p)
+  => Optimizer
+  -> p
   -- ^ The gradient.
-  -> (Params sizes, OptimizerState sizes)
+  -> (p, OptimizerState p)
   -- ^ The current parameters and state.
-  -> (Params sizes, OptimizerState sizes)
+  -> (p, OptimizerState p)
 update (SGD rate momentum) gradient (current, state) =
   ( zipParamsWith (\p v -> p - rate * v) current velocity'
   , state{steps = steps state + 1, velocity = velocity'}

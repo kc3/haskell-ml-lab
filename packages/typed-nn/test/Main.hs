@@ -15,10 +15,10 @@ import ML.Core.RNG (evalRand, seeded)
 import ML.Testkit.Approx
 import ML.Testkit.Gradient
 import ML.Testkit.Types
-import OpticAD (Diff (..), evaluate, gradient)
+import OpticAD (Diff (..), evaluate, gradient, zero)
 import Test.Tasty
 import Test.Tasty.HUnit
-import Test.Tasty.QuickCheck hiding (label, resize)
+import Test.Tasty.QuickCheck hiding (Small, label, resize)
 import TypedNN
 import TypedNN.Datasets
 
@@ -33,6 +33,7 @@ main =
       , optimizerTests
       , serializeTests
       , trainingTests
+      , attentionTests
       ]
 
 typeTests :: TestTree
@@ -47,6 +48,10 @@ typeTests =
     , accepted "an input of the right size" rightInput
     , rejected "a label from another set of classes" (wrongLabel (fromJust (label 0)))
     , accepted "a label from the right set of classes" (rightLabel (fromJust (label 0)))
+    , rejected "a sequence of the wrong length" wrongLength
+    , accepted "a sequence of the right length" rightLength
+    , rejected "attention of another size" wrongAttention
+    , accepted "attention of the right size" rightAttention
     , rejected "coercing a vector to another size" coercedVector
     , rejected "coercing a matrix to another shape" coercedMatrix
     , accepted "coercing a vector to its own size" unchangedVector
@@ -111,6 +116,10 @@ products =
                 exact
                 (times (transpose table) (elements' y))
                 (elements' (transposedMatVec m y))
+            , approxListProperty
+                exact
+                (concat [times table row | row <- table])
+                (S.toList (matElements (matMul m (transposeMat m))))
             , S.toList (matElements (outer y x :: Mat r c))
                 === [a * b | a <- elements' y, b <- elements' x]
             ]
@@ -180,7 +189,7 @@ network name act =
     forAll (genParams @sizes) $ \p ->
       forAll ((,) <$> genVec <*> genVec) $ \(x1, x2) ->
         let examples = V.fromList [(x1, fromJust (label 0)), (x2, fromJust (label 1))]
-            run = lossAndGradient . Model act . fromJust . unflatten @sizes . S.fromList
+            run = lossAndGradient . Model act . fromJust . unflatten @(Params sizes) . S.fromList
          in checkGradient
               closeEnough
               (\ps -> fst (run ps examples))
@@ -272,3 +281,104 @@ trainingTests =
     spiralRun = train config (evalRand (spiral 100) (seeded 2)) (seeded 3) spiralModel
     spiralRun' = train config (evalRand (spiral 100) (seeded 2)) (seeded 3) spiralModel
     unseen = evalRand (spiral 100) (seeded 4)
+
+-- | Small sizes that are all different, so that mixing them up can't go
+-- unnoticed.
+type Small = SequenceModel 3 2 4 5 2
+
+genFrom :: forall p. (Parameters p) => Gen p
+genFrom = fromJust . unflatten . S.fromList <$> numbers (S.length (flatten (zero :: p)))
+
+-- | Check the gradient of a function for every number in its input. The output
+-- is reduced to one number by weighting its elements differently.
+--
+-- Inputs are kept small. Large weights make attention change so sharply that
+-- finite differences are inaccurate.
+checkAll
+  :: forall p q. (Parameters p, Show p, Parameters q, Show q) => Diff p q -> Property
+checkAll f =
+  forAll (mapParams (* 0.3) <$> genFrom @p) $ \input -> forAll (genFrom @q) $ \weighting ->
+    let weighted = Diff $ \q ->
+          (S.sum (S.zipWith (*) (flatten q) (flatten weighting)), \d -> mapParams (* d) weighting)
+        build = fromJust . unflatten @p . S.fromList
+     in checkGradient
+          closeEnough
+          (evaluate (f >>> weighted) . build)
+          (S.toList . flatten . gradient (f >>> weighted) . build)
+          (S.toList (flatten input))
+
+attentionTests :: TestTree
+attentionTests =
+  testGroup
+    "attention"
+    [ testProperty "matches a version written with lists" $
+        forAll genFrom $ \weightsUsed -> forAll genFrom $ \x ->
+          approxListProperty
+            exact
+            (concat (listAttention weightsUsed x))
+            (S.toList (matElements (evaluate attend (weightsUsed, x :: Mat 3 4))))
+    , testProperty "softmax gradient" $ checkAll (softmaxRows @3 @4)
+    , testProperty "matrix product gradient, left" $
+        forAll genFrom $
+          \b -> checkAll (withInput b >>> matProduct @3 @4 @2)
+    , testProperty "matrix product gradient, right" $
+        forAll genFrom $
+          \a -> checkAll (beside a >>> matProduct @3 @4 @2)
+    , testProperty "layer gradient" $
+        forAll genFrom $
+          \x -> checkAll (withInput x >>> denseRows @3 @4 @2)
+    , testProperty "attention gradient, parameters" $
+        forAll genFrom $
+          \x -> checkAll (withInput x >>> attend @3 @4)
+    , testProperty "attention gradient, input" $
+        forAll (mapParams (* 0.3) <$> genFrom) $
+          \p -> checkAll (beside p >>> attend @3 @4)
+    , testProperty "whole model gradient, parameters" $
+        forAll genFrom $
+          \x -> checkAll (withInput x >>> smallForward)
+    , testProperty "whole model gradient, input" $
+        forAll (mapParams (* 0.3) <$> genFrom) $
+          \p -> checkAll (beside p >>> smallForward)
+    , testProperty "attention weights add up to 1 in each row" $
+        forAll genFrom $ \model -> forAll genFrom $ \x ->
+          let shares = S.toList (matElements (attentionWeights (model :: Small) x))
+           in approxListProperty exact [1, 1, 1] (map sum (chunks 3 shares))
+                .&&. property (all (>= 0) shares)
+    , testProperty "attention doesn't depend on the order of positions" $
+        forAll genFrom $ \weightsUsed -> forAll genFrom $ \x ->
+          let run rows =
+                chunks 4 . S.toList . matElements . evaluate attend $
+                  (weightsUsed :: Attention 4, fromJust (mat (S.fromList (concat rows))) :: Mat 3 4)
+              rows0 = chunks 4 (S.toList (matElements (x :: Mat 3 4)))
+           in approxListProperty exact (concat (reverse (run rows0))) (concat (run (reverse rows0)))
+    , testProperty "recall examples have the right answer" $ \seed ->
+        let (x, true) = V.head (evalRand (recall 1) (seeded seed))
+            rows = map (splitAt 8) (chunks 12 (S.toList (matElements x)))
+            asked = fst (last rows)
+            oneAt i = [if i == j then 1 else 0 | j <- [0 .. 3]]
+         in [v | (k, v) <- init rows, k == asked] === [oneAt (labelIndex true)]
+    , testCase "learns to recall values from new examples" $ do
+        let model0 = evalRand initializeSequence (seeded 1) :: SequenceModel 6 12 8 8 4
+            loss (x, true) = withInput x >>> sequenceForward >>> softmaxCrossEntropy true
+            runs =
+              descend (Config (adam 0.01) 32) loss (evalRand (recall 1000) (seeded 2)) (seeded 3) model0
+            model = snd (runs !! 14)
+            unseen = V.toList (evalRand (recall 500) (seeded 4))
+            correct = length [() | (x, true) <- unseen, predictSequence model x == true]
+        assertBool ("correct: " <> show correct <> " of 500") (correct >= 450)
+    ]
+  where
+    smallForward = sequenceForward :: Diff (Small, Mat 3 2) (Vec 2)
+    beside a = Diff (\b -> ((a, b), snd))
+
+-- | Attention straight from its definition, one position at a time.
+listAttention :: Attention 4 -> Mat 3 4 -> [[Double]]
+listAttention (Attention wq wk wv) x = map answer (times wq)
+  where
+    table m = chunks 4 (S.toList (matElements m))
+    dot a b = sum (zipWith (*) a b)
+    times w = [[dot row column | column <- transpose (table w)] | row <- table x]
+    answer query =
+      let raw = [exp (dot query key / 2) | key <- times wk]
+          shares = map (/ sum raw) raw
+       in [dot shares column | column <- transpose (times wv)]

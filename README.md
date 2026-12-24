@@ -8,7 +8,7 @@ The aim is to show where Haskell's types, purity and concurrency tools help with
 
 | Package | What it does | Status |
 |---|---|---|
-| [`typed-nn`](packages/typed-nn) | Neural networks whose layer sizes are checked by the compiler | Ready |
+| [`typed-nn`](packages/typed-nn) | Neural networks and attention, with sizes checked by the compiler | Ready |
 | [`stream-etl`](packages/stream-etl) | Parallel feature engineering in bounded memory | Ready |
 | [`bayes-dsl`](packages/bayes-dsl) | Probabilistic models with interchangeable inference | Ready |
 | [`optic-ad`](packages/optic-ad) | Reverse-mode automatic differentiation from composable functions | Ready |
@@ -36,6 +36,7 @@ cabal update
 cabal test all
 cabal run optic-ad-walkthrough
 cabal run typed-nn-train -- spiral
+cabal run typed-nn-recall
 cabal run ab-test
 cabal run connect4 -- play
 ```

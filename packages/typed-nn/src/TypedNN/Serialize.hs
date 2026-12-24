@@ -14,6 +14,7 @@ import Control.Monad (unless)
 import Data.Vector.Storable qualified as S
 import Text.Read (readMaybe)
 import TypedNN.Network
+import TypedNN.Parameters
 
 -- | Why text could not be decoded.
 data DecodeError

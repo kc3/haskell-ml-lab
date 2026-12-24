@@ -4,6 +4,7 @@
 module TypedNN.Datasets
   ( xor
   , spiral
+  , recall
   )
 where
 
@@ -12,7 +13,7 @@ import Data.Vector (Vector)
 import Data.Vector qualified as V
 import Data.Vector.Storable qualified as S
 import GHC.TypeLits (KnownNat)
-import ML.Core.RNG (Rand, normal)
+import ML.Core.RNG (Rand, normal, shuffle, uniformInt)
 import TypedNN.Tensor
 
 -- | The four cases of exclusive or. A network without a hidden layer can't
@@ -38,3 +39,24 @@ point x y c =
   fromMaybe
     (error ("point: class out of range: " <> show c))
     ((,) <$> vec (S.fromList [x, y]) <*> label c)
+
+-- | Sequences of five key-value pairs followed by one key. The class is the
+-- value stored under that key.
+--
+-- There are 8 keys, 4 values and no repeated keys. Each position has 8 inputs
+-- that mark its key, then 4 that mark its value, which are 0 at the last
+-- position.
+recall :: Int -> Rand (Vector (Mat 6 12, Label 4))
+recall count = V.replicateM count $ do
+  keys <- S.toList . S.take 5 <$> shuffle (S.fromList [0 .. 7 :: Int])
+  values <- traverse (const (uniformInt 4)) keys
+  asked <- uniformInt 5
+  let stored = [mark 8 k <> mark 4 v | (k, v) <- zip keys values]
+      question = mark 8 (keys !! asked) <> replicate 4 0
+  pure $
+    fromMaybe
+      (error "recall: impossible, sizes and labels are in range")
+      ((,) <$> mat (S.fromList (concat stored <> question)) <*> label (values !! asked))
+  where
+    mark :: Int -> Int -> [Double]
+    mark size i = [if i == j then 1 else 0 | j <- [0 .. size - 1]]

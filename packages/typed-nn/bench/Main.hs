@@ -2,6 +2,7 @@
 
 module Main (main) where
 
+import Control.Category ((>>>))
 import Data.Vector qualified as V
 import ML.Core.RNG (evalRand, seeded)
 import OpticAD (zero)
@@ -28,9 +29,19 @@ main =
             whnf (snd . lossAndGradient model) (V.take 32 examples)
         , bench "Adam update" $ whnf (fst . update (adam 0.01) (params model)) (zero, start)
         ]
+    , bgroup
+        "attention model, 6 positions of 16 numbers"
+        [ bench "output for one example" $
+            whnf (sequenceLogits attentive) (fst (V.head sequences))
+        , bench "gradient for one example" $
+            whnf (snd . meanGradient sequenceLoss (V.take 1 sequences)) attentive
+        ]
     ]
   where
     matrix = replicateMat 0.5 :: Mat 128 128
     vector = replicateVec 0.25 :: Vec 128
     model = evalRand (initialize Tanh) (seeded 1) :: Model '[2, 32, 3]
     examples = evalRand (spiral 100) (seeded 2)
+    attentive = evalRand initializeSequence (seeded 1) :: SequenceModel 6 12 16 32 4
+    sequences = evalRand (recall 1) (seeded 2)
+    sequenceLoss (x, true) = withInput x >>> sequenceForward >>> softmaxCrossEntropy true
