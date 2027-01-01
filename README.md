@@ -1,5 +1,7 @@
 # haskell-ml-lab
 
+[![CI](https://github.com/kc3/haskell-ml-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kc3/haskell-ml-lab/actions/workflows/ci.yml)
+
 Machine learning in Haskell, built from small packages that are short enough to read. Each one implements a published idea and shows what Haskell's types, purity and laziness contribute to it.
 
 | Package | What it does | Main idea |
